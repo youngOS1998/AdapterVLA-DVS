@@ -1,0 +1,30 @@
+{
+  "block": {
+    "center_l1": 0.0135,
+    "image_center_l1": 0.410,
+    "valid": 3973,
+    "frames_seen": 4956,
+    "checkpoint": "block_2 60000"
+  },
+  "rand_speed": {
+    "center_l1": 0.0129,
+    "image_center_l1": 0.395,
+    "valid": 2864,
+    "frames_seen": 3485,
+    "checkpoint": "rand_speed_2 40000"
+  },
+  "multi": {
+    "center_l1": 0.0148,
+    "image_center_l1": 0.391,
+    "valid": 3023,
+    "frames_seen": 3625,
+    "checkpoint": "multi_2 latest 20261127"
+  },
+  "dual": {
+    "center_l1": 0.0079,
+    "image_center_l1": 0.386,
+    "valid": 3653,
+    "frames_seen": 4129,
+    "checkpoint": "dual_3 100000"
+  }
+}

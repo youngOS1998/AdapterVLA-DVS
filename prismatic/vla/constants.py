@@ -97,8 +97,13 @@ def detect_robot_platform():
             "grasp_conveyor_block",
             "grasp_conveyor_rand_speed_2",
             "grasp_conveyor_rand_speed",
+            "grasp_conveyor_multi_3",
+            "grasp_conveyor_multi_2",
             "grasp_conveyor_multi_objects",
+            "grasp_conveyor_dual_3",
+            "grasp_conveyor_dual_2",
             "grasp_conveyor_dual",
+            "grasp_conveyor_ring_2",
             "grasp_conveyor_ring",
         )
     ):

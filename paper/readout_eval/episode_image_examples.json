@@ -1,0 +1,26 @@
+[
+  {
+    "task": "block",
+    "episode": "episode_0000011.hdf5",
+    "frame": 104,
+    "file": "displacement_on_image_block.svg"
+  },
+  {
+    "task": "rand_speed",
+    "episode": "episode_0000022.hdf5",
+    "frame": 32,
+    "file": "displacement_on_image_rand_speed.svg"
+  },
+  {
+    "task": "multi",
+    "episode": "episode_0000035.hdf5",
+    "frame": 28,
+    "file": "displacement_on_image_multi.svg"
+  },
+  {
+    "task": "dual",
+    "episode": "episode_0000074.hdf5",
+    "frame": 24,
+    "file": "displacement_on_image_dual.svg"
+  }
+]

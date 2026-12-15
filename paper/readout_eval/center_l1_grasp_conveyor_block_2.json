@@ -1,0 +1,12 @@
+{
+  "dataset": "grasp_conveyor_block_2",
+  "checkpoint": "/mnt/Projects_origin/VLA-Adapter-DVS/outputs/configs+grasp_conveyor_block_2+b16+lr-0.0001+lora-r64+dropout-0.0+event--image_aug--VLA-Adapter-Event--grasp_conveyor_block_2--20261125_202949--60000_chkpt",
+  "action_head": "/mnt/Projects_origin/VLA-Adapter-DVS/outputs/configs+grasp_conveyor_block_2+b16+lr-0.0001+lora-r64+dropout-0.0+event--image_aug--VLA-Adapter-Event--grasp_conveyor_block_2--20261125_202949--60000_chkpt/action_head--60000_checkpoint.pt",
+  "stride": 4,
+  "frames_seen": 4956,
+  "valid": 3973,
+  "center_l1": 0.013521905318033836,
+  "image_center_l1": 0.40979557801877226,
+  "image_aug": false,
+  "note": "training demonstrations, every 4th frame, normalized image coordinates, L1 is |dx|+|dy|"
+}

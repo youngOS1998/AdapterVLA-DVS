@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 668" width="1700" height="668" role="img">
+  <title>DynaDVS-0 architecture</title>
+  <rect width="1700" height="668" fill="#ffffff"/>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 8.5 5 L 0 8.5 Z" fill="#241f1a"/>
+    </marker>
+    <style>
+      text { font-family: Palatino, Georgia, serif; fill: #241f1a; }
+      .name { font-size: 15px; font-weight: 600; }
+      .sub { font-size: 12px; fill: #3a342c; }
+      .head { font-size: 13px; font-weight: 600; }
+      .title { font-size: 18px; font-weight: 700; }
+    </style>
+  </defs>
+
+  <text class="title" x="20" y="28">DynaDVS-0</text>
+
+  <!-- language and RGB -->
+  <rect x="20" y="48" width="148" height="32" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="name" x="94" y="69" text-anchor="middle">instruction g</text>
+  <rect x="20" y="88" width="148" height="32" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="name" x="94" y="109" text-anchor="middle">head RGB</text>
+  <rect x="20" y="128" width="148" height="32" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="name" x="94" y="149" text-anchor="middle">wrist RGB</text>
+
+  <rect x="196" y="48" width="188" height="112" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="head" x="290" y="78" text-anchor="middle">RGB path</text>
+  <text class="name" x="290" y="102" text-anchor="middle">Prismatic VLM</text>
+  <text class="sub" x="290" y="124" text-anchor="middle">one state per layer</text>
+  <text class="sub" x="290" y="142" text-anchor="middle">events do not enter</text>
+
+  <rect x="412" y="48" width="196" height="112" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="name" x="510" y="74" text-anchor="middle">layer states</text>
+  <text class="sub" x="510" y="98" text-anchor="middle">h_t = task state of layer t</text>
+  <text class="sub" x="510" y="118" text-anchor="middle">h_a = action state of layer t</text>
+  <text class="sub" x="510" y="140" text-anchor="middle">read from the VLM, not from events</text>
+
+  <!-- selection: where the named object is -->
+  <rect x="20" y="188" width="148" height="52" rx="2" fill="#eef6f0" stroke="#2c6e49"/>
+  <text class="name" x="94" y="210" text-anchor="middle">proprio x</text>
+  <text class="sub" x="94" y="228" text-anchor="middle">7 arm values</text>
+
+  <rect x="412" y="180" width="196" height="68" rx="2" fill="#eef6f0" stroke="#2c6e49"/>
+  <text class="name" x="510" y="204" text-anchor="middle">center head</text>
+  <text class="sub" x="510" y="224" text-anchor="middle">sigmoid(last h_a, x)</text>
+  <text class="sub" x="510" y="242" text-anchor="middle">g is in h_a; events are not</text>
+
+  <rect x="824" y="170" width="208" height="80" rx="2" fill="#eef6f0" stroke="#2c6e49"/>
+  <text class="name" x="928" y="190" text-anchor="middle">q_hat = (u, v)</text>
+  <text class="sub" x="928" y="208" text-anchor="middle">u: left to right, 0 to 1</text>
+  <text class="sub" x="928" y="226" text-anchor="middle">v: top to bottom, 0 to 1</text>
+  <text class="sub" x="928" y="244" text-anchor="middle">named object's center now</text>
+
+  <!-- events -->
+  <rect x="20" y="334" width="148" height="52" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="name" x="94" y="356" text-anchor="middle">head events</text>
+  <text class="sub" x="94" y="374" text-anchor="middle">no instruction here</text>
+
+  <rect x="196" y="318" width="188" height="84" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="name" x="290" y="342" text-anchor="middle">volume V</text>
+  <text class="sub" x="290" y="364" text-anchor="middle">count, then log(1+c)</text>
+  <text class="sub" x="290" y="382" text-anchor="middle">2 pol. x 8 time x 32 x 32</text>
+
+  <rect x="412" y="318" width="196" height="84" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="name" x="510" y="342" text-anchor="middle">tokens Z</text>
+  <text class="sub" x="510" y="364" text-anchor="middle">two convs, stride 2</text>
+  <text class="sub" x="510" y="382" text-anchor="middle">4 x 16 x 16 = 1024</text>
+
+  <rect x="628" y="304" width="168" height="116" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="head" x="642" y="326">1</text>
+  <text class="name" x="720" y="328" text-anchor="middle">shared motion</text>
+  <text class="sub" x="720" y="350" text-anchor="middle">reads Z, pools all cells</text>
+  <text class="sub" x="720" y="368" text-anchor="middle">does not pick the object</text>
+  <text class="sub" x="720" y="388" text-anchor="middle">(dx, dy) at +4 +8 +12 +16</text>
+
+  <rect x="824" y="296" width="208" height="132" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="head" x="838" y="318">2</text>
+  <text class="name" x="936" y="320" text-anchor="middle">add (u, v) to Z</text>
+  <text class="sub" x="928" y="342" text-anchor="middle">Z, the 1024 tokens</text>
+  <text class="sub" x="928" y="360" text-anchor="middle">+ W(u, v), one vector</text>
+  <text class="sub" x="928" y="378" text-anchor="middle">= Z_tilde</text>
+  <text class="sub" x="928" y="398" text-anchor="middle">added on every cell</text>
+
+  <!-- bridge: sources, then qk, then one softmax -->
+  <rect x="1052" y="48" width="620" height="530" rx="2" fill="#ffffff" stroke="#241f1a" stroke-width="1.4"/>
+  <text class="name" x="1162" y="70" text-anchor="middle">bridge, 24 blocks</text>
+  <text class="sub" x="1372" y="70" text-anchor="middle">same q in every score</text>
+
+  <rect x="1072" y="78" width="180" height="52" rx="2" fill="#eef3f8" stroke="#1f4e79"/>
+  <text class="name" x="1162" y="99" text-anchor="middle">h_t</text>
+  <text class="sub" x="1162" y="117" text-anchor="middle">this layer</text>
+  <rect x="1284" y="78" width="176" height="52" rx="2" fill="#ffffff" stroke="#241f1a"/>
+  <text class="name" x="1372" y="99" text-anchor="middle">q k(h_t)</text>
+  <text class="sub" x="1372" y="117" text-anchor="middle">then x tanh</text>
+  <line x1="1252" y1="104" x2="1276" y2="104" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="1460" y1="104" x2="1484" y2="104" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="1072" y="146" width="180" height="44" rx="2" fill="#ffffff" stroke="#241f1a"/>
+  <text class="name" x="1162" y="173" text-anchor="middle">12 steps</text>
+  <rect x="1284" y="146" width="176" height="44" rx="2" fill="#ffffff" stroke="#241f1a"/>
+  <text class="name" x="1372" y="173" text-anchor="middle">q k(12 steps)</text>
+  <line x1="1252" y1="168" x2="1276" y2="168" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="1460" y1="168" x2="1484" y2="168" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="1072" y="336" width="180" height="52" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="name" x="1162" y="357" text-anchor="middle">Z_tilde</text>
+  <text class="sub" x="1162" y="375" text-anchor="middle">1024 cells</text>
+  <rect x="1284" y="336" width="176" height="52" rx="2" fill="#ffffff" stroke="#241f1a"/>
+  <text class="name" x="1372" y="357" text-anchor="middle">q k(Z_tilde)</text>
+  <text class="sub" x="1372" y="375" text-anchor="middle">x tanh(gamma), mask empty</text>
+  <line x1="1252" y1="362" x2="1276" y2="362" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="1460" y1="362" x2="1484" y2="362" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="1072" y="446" width="180" height="52" rx="2" fill="#fbf0e8" stroke="#c45c26"/>
+  <text class="name" x="1162" y="467" text-anchor="middle">h_a, x, F</text>
+  <text class="sub" x="1162" y="485" text-anchor="middle">joined as keys</text>
+  <rect x="1284" y="446" width="176" height="52" rx="2" fill="#ffffff" stroke="#241f1a"/>
+  <text class="name" x="1372" y="467" text-anchor="middle">q k(h_a, x, F)</text>
+  <text class="sub" x="1372" y="485" text-anchor="middle">no tanh</text>
+  <line x1="1252" y1="472" x2="1276" y2="472" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="1460" y1="472" x2="1484" y2="472" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <rect x="1492" y="78" width="156" height="420" rx="2" fill="#ffffff" stroke="#241f1a" stroke-width="1.4"/>
+  <text class="name" x="1570" y="276" text-anchor="middle">one softmax</text>
+  <text class="sub" x="1570" y="296" text-anchor="middle">four scores joined</text>
+  <line x1="1570" y1="498" x2="1570" y2="520" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="1556" y="514" text-anchor="end">residual MLP</text>
+  <rect x="1492" y="528" width="156" height="36" rx="2" fill="#ffffff" stroke="#241f1a" stroke-width="1.5"/>
+  <text class="name" x="1570" y="551" text-anchor="middle">12 x 7 joints</text>
+
+  <!-- RGB arrows -->
+  <line x1="168" y1="64" x2="188" y2="64" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="168" y1="104" x2="188" y2="104" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="168" y1="144" x2="188" y2="144" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="384" y1="104" x2="404" y2="104" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="608" y1="104" x2="1064" y2="104" stroke="#1f4e79" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="820" y="96" text-anchor="middle">h_t and h_a of this layer</text>
+
+  <!-- selection arrows -->
+  <line x1="510" y1="160" x2="510" y2="172" stroke="#1f4e79" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="168" y1="214" x2="404" y2="214" stroke="#2c6e49" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="608" y1="214" x2="816" y2="214" stroke="#2c6e49" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="928" y1="250" x2="928" y2="288" stroke="#2c6e49" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="936" y="274">stop-grad</text>
+
+  <!-- event arrows -->
+  <line x1="168" y1="360" x2="188" y2="360" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <line x1="384" y1="360" x2="404" y2="360" stroke="#241f1a" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <path d="M 560 318 V 268 H 808 V 348 H 824" fill="none" stroke="#c45c26" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="640" y="260" text-anchor="middle">Z</text>
+  <line x1="712" y1="268" x2="712" y2="304" stroke="#c45c26" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="720" y="288">read</text>
+  <line x1="1032" y1="362" x2="1064" y2="362" stroke="#c45c26" stroke-width="1.3" marker-end="url(#arrow)"/>
+
+  <!-- F under step 1, routed below step 2 -->
+  <path d="M 712 420 V 472 H 1064" fill="none" stroke="#c45c26" stroke-width="1.3" marker-end="url(#arrow)"/>
+  <text class="sub" x="860" y="464" text-anchor="middle">F = MLP(4 shifts): belt motion, not which object</text>
+
+  <text class="sub" x="20" y="600">Green, from the instruction, says which object: q_hat is its image center. Orange never sees g.</text>
+  <text class="sub" x="20" y="618">Step 1 pools every event cell and reads the shared belt motion. The four (dx, dy) are image shifts of the annotated center at +4, +8, +12, +16.</text>
+  <text class="sub" x="20" y="636">Step 2 adds W(u, v) to the conv tokens Z, on every cell. Step 1 only reads Z; the four shifts leave as F and skip this add.</text>
+  <text class="sub" x="20" y="654">The same q dots each key group. Task and events are then scaled by tanh, empty cells are masked, and one softmax feeds the residual MLP.</text>
+</svg>

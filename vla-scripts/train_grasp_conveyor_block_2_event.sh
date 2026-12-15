@@ -1,11 +1,27 @@
 #!/bin/bash
 # Fine-tune VLA-Adapter with the event network on grasp_conveyor_block_2.
-# Same hyperparameters as grasp_conveyor_rand_speed_2 event training.
 # The RGB path is unchanged. Each sample also reads the head-camera event
 # volume from the hdf5 path stored in the RLDS episode, and the Pro action
 # bridge cross-attends to those tokens.
 #
+# Object centers come from ur3e_wsg/control_switch.jsonl (query / query_ok).
+#
 #   bash vla-scripts/train_grasp_conveyor_block_2_event.sh
+
+'''
+1. 首先要生成数据集
+2. 然后对数据集进行转换：
+
+cd /mnt/Projects_origin/VLA-Adapter-DVS
+/root/anaconda3/envs/vla-adapter/bin/python \
+  data_process/convert_byang_lerobot_to_rlds.py \
+  --source_dir /mnt/Projects_origin/VLA-Adapter-DVS/data/demo_block_20hz_2 \
+  --output_dir /mnt/Projects_origin/VLA-Adapter/data/robotwin_rlds \
+  --dataset_name demo_block_20hz_2
+
+3. 转换后对数据集进行初步处理：
+
+'''
 
 set -e
 cd /mnt/Projects_origin/VLA-Adapter-DVS
@@ -40,8 +56,8 @@ CUDA_VISIBLE_DEVICES=4,5,6,7 torchrun --standalone --nnodes 1 --nproc-per-node 4
   --use_fz False \
   --use_minivlm True \
   --image_aug True \
-  --num_steps_before_decay 40000 \
-  --max_steps 40005 \
+  --num_steps_before_decay 60000 \
+  --max_steps 60005 \
   --save_freq 5000 \
   --save_latest_checkpoint_only False \
   --merge_lora_during_training True \

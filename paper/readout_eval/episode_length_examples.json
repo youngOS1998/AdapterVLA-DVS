@@ -1,0 +1,34 @@
+[
+  {
+    "task": "block",
+    "episode": "episode_0000011.hdf5",
+    "episode_l1": 0.03026626445353031,
+    "median_l1": 0.030345813371241093,
+    "hz": 12.0,
+    "frames": 192
+  },
+  {
+    "task": "rand_speed",
+    "episode": "episode_0000022.hdf5",
+    "episode_l1": 0.042025040835142136,
+    "median_l1": 0.04194440506398678,
+    "hz": 12.0,
+    "frames": 111
+  },
+  {
+    "task": "multi",
+    "episode": "episode_0000035.hdf5",
+    "episode_l1": 0.038579076528549194,
+    "median_l1": 0.038474924862384796,
+    "hz": 12.0,
+    "frames": 137
+  },
+  {
+    "task": "dual",
+    "episode": "episode_0000000.hdf5",
+    "episode_l1": 0.04122079536318779,
+    "median_l1": 0.04127545282244682,
+    "hz": 12.0,
+    "frames": 144
+  }
+]

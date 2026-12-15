@@ -249,14 +249,29 @@ OXE_NAMED_MIXTURES: Dict[str, List[Tuple[str, float]]] = {
     "grasp_conveyor_rand_speed_2": [
         ("grasp_conveyor_rand_speed_2", 1.0),
     ],
+    "grasp_conveyor_multi_3": [
+        ("grasp_conveyor_multi_3", 1.0),
+    ],
+    "grasp_conveyor_multi_2": [
+        ("grasp_conveyor_multi_2", 1.0),
+    ],
     "grasp_conveyor_multi_objects": [
         ("grasp_conveyor_multi_objects", 1.0),
     ],
     "grasp_conveyor_dual": [
         ("grasp_conveyor_dual", 1.0),
     ],
+    "grasp_conveyor_dual_2": [
+        ("grasp_conveyor_dual_2", 1.0),
+    ],
+    "grasp_conveyor_dual_3": [
+        ("grasp_conveyor_dual_3", 1.0),
+    ],
     "grasp_conveyor_ring": [
         ("grasp_conveyor_ring", 1.0),
+    ],
+    "grasp_conveyor_ring_2": [
+        ("grasp_conveyor_ring_2", 1.0),
     ],
 # fmt: on
 }

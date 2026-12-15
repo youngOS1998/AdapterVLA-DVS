@@ -1,0 +1,505 @@
+\documentclass[letterpaper,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{array}
+\usepackage[caption=false,font=normalsize,labelfont=sf,textfont=sf]{subfig}
+\usepackage{textcomp}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{verbatim}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\hyphenation{op-tical net-works semi-conduc-tor IEEE-Xplore}
+% updated June 17, 2026
+%updated with editorial comments 8/9/2021
+
+\begin{document}
+
+\title{	
+DynaBench: Language-Conditioned Dynamic Grasping Benchmark with RGB Semantics and Event Motion Prediction}
+\author{IEEE Publication Technology,~\IEEEmembership{Staff,~IEEE,}
+        % <-this % stops a space
+\thanks{This paper was produced by the IEEE Publication Technology Group. They are in Piscataway, NJ.}% <-this % stops a space
+\thanks{Manuscript received April 19, 2026; revised June 12, 2026.}}
+
+% The paper headers
+\markboth{IEEE ROBOTICS AND AUTOMATION LETTERS,~Vol.~11, No.~6, June~2026}%
+{Shell \MakeLowercase{\textit{et al.}}: A Sample Article Using IEEEtran.cls for IEEE Journals}
+
+% Remember, if you use this you must call \IEEEpubidadjcol in the second
+% column for its text to clear the IEEEpubid mark.
+
+\maketitle
+
+\begin{abstract}
+In recent years, integrating Dynamic Vision Sensors (DVS) with traditional modalities for human-instruction-driven grasping has become a research hotspot. However, existing methods primarily exploit the high dynamic range of DVS cameras to perform grasping under poor illumination, with little focus on grasping moving objects. As a result, these models often perform poorly in dynamic scenes, since dynamic grasping requires the ability to predict future object trajectories from historical observations. Although several works have been proposed that fuse DVS modalities for dynamic grasping, systematic analysis and structured validation remain absent. To address this issue, we first introduce a benchmark dataset, DynaBench, which contains five dynamic scenarios of varying complexity in factory environments, enabling systematic evaluation and comparison of different policies. Additionally, we propose a model, DynaDVS-0, which integrates DVS into a Vision-Language-Action (VLA) framework for dynamic grasping, providing a foundation for further research. Extensive experiments show that incorporating DVS into VLA models significantly improves performance in dynamic grasping, while also greatly reducing training and deployment costs.
+\end{abstract}
+
+\begin{IEEEkeywords}
+VLA, DVS, Dynamic Grasping, Benchmark.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{I}{ntegrating} Dynamic Vision Sensors (DVS) into vision-language-action (VLA) models has emerged as a promising direction for language-conditioned robotic grasping. While DVS cameras offer high temporal resolution and robustness to challenging illumination, existing fusion methods primarily target static or low-light scenarios, leaving dynamic grasping—where objects move during task execution—largely unaddressed.
+
+However, most existing approaches that fuse DVS with other modalities focus primarily on static or quasi-static scenes, leveraging the high dynamic range of event cameras to maintain reliable perception under poor illumination. The critical challenge of dynamic grasping—where objects are in motion and the robot must anticipate their future trajectories based on historical observations—remains largely underexplored. In such scenarios, conventional frame-based cameras suffer from motion blur and low temporal resolution, while event cameras provide continuous, asynchronous streams that naturally encode motion information. Despite this potential, current methods rarely exploit event data for trajectory prediction in grasping tasks, leading to degraded performance when objects move unpredictably.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=3.0in]{images/task_presentations_cropped (1).pdf}
+\caption{Simulation results for the network.}
+\label{benchmark_tasks}
+\end{figure}
+
+A few recent works have attempted to incorporate DVS into dynamic grasping pipelines, demonstrating initial feasibility. Nevertheless, the field still lacks a standardized benchmark for systematic evaluation and structural validation across diverse dynamic scenarios. Without a common testbed, it is difficult to compare different approaches fairly or identify the specific factors that contribute to success in dynamic settings. Moreover, existing models often require extensive retraining or heavy computational resources, limiting their practical deployment.
+
+To address these gaps, we make two primary contributions in this work:
+
+\begin{itemize}
+    \item DynaBench: A comprehensive benchmark consisting of five dynamic scenarios with varying levels of complexity, all set in factory-like environments. Each scenario includes language-conditioned grasping tasks, synchronized RGB and event streams, and ground-truth annotations for object motion and grasp outcomes. DynaBench enables systematic evaluation and fair comparison among different policies.
+    \item DynaDVS-0: A lightweight yet effective model that integrates DVS into a VLA framework specifically designed for dynamic grasping. Our architecture fuses RGB semantic features with event-based motion cues to predict future object positions, allowing the policy to plan grasps proactively rather than reactively.
+\end{itemize}
+
+Extensive experiments conducted on DynaBench demonstrate that incorporating DVS into VLA models yields substantial improvements in dynamic grasping accuracy. Furthermore, our design significantly reduces both training time and deployment cost compared to prior methods, making it suitable for real-world applications where computational resources are limited.
+
+
+
+
+The remainder of this paper is organized as follows. Section II reviews related work on dynamic grasping and event-based perception. Section III details the construction of DynaBench and the proposed DynaDVS-0 model. Section IV presents experimental results and analyses. Finally, Section V concludes the paper and discusses future directions.
+
+\section{Related Work}
+\subsection{Vision-Language-Action Models}
+Vision-language-action models attach robot control to a pretrained vision-language backbone. RT-2 writes actions as text tokens and co-fine-tunes the backbone on robot trajectories and web data~\cite{brohan2023rt2}. OpenVLA releases a 7B policy trained on 970k demonstrations and adapts it to new scenes with low-rank updates~\cite{kim2024openvla}. CogACT keeps the vision-language backbone for semantics and generates the action with a diffusion transformer~\cite{li2024cogact}. $\pi_0$ generates an action chunk by flow matching~\cite{black2024pi0}, and $\pi_{0.5}$ extends the same model with heterogeneous co-training for open-world tasks~\cite{black2025pi05}. VLA-Adapter obtains this interface from a 0.5B backbone and bridge attention, without a robot-scale pretraining stage~\cite{wang2025vlaadapter}. Across these models the output is a chunk of future commands~\cite{zhao2023act,black2024pi0,wang2025vlaadapter}. LIBERO, CALVIN, and RoboTwin supply the language-conditioned episodes on which the policies are compared~\cite{liu2023libero,mees2022calvin,mu2025robotwin,chen2025robotwin}. In those episodes the target waits until the gripper arrives. DynaBench keeps the RoboTwin scene, the instruction, and the tray success rule, and changes the motion of the target.
+
+\subsection{Grasping Moving Objects}
+A grasp on a moving object has to meet the object at a later pose. Marturi~\emph{et al.} track an object moved by a person and switch between following a pre-grasp pose and planning a new grasp~\cite{marturi2019dynamic}. Akinola~\emph{et al.} rank grasps by reachability and by motion-conditioned quality, and forecast the trajectory with a recurrent network, because the pose at the start of planning is stale when the hand arrives~\cite{akinola2021dynamic}. SWEEP-Bench carries this factor into VLA policies: eighty conveyor tasks are evaluated at thirteen belt speeds, and many fine-tuned models behave as if the belt moved at the mean speed of the demonstrations. The true speed restores most of the lost success, while two past frames help only the models from which speed can be read~\cite{honda2026sweep}. DynamicManip adds moving-object tasks, including belt picking, to RoboTwin 2.0, synthesizes those demonstrations from a single static trajectory, and varies the policy query rate with the motion~\cite{liao2026dynamicmanip}. Speed is therefore already an experimental factor for RGB policies. DynaBench uses the same factor and logs a DVS stream on the episodes the RGB policy receives.
+
+\subsection{Event Cameras for Grasping}
+An event camera emits an event when log brightness at a pixel crosses a threshold, and the stream remains informative at high speed and in low light~\cite{gallego2022survey}. Grasp systems have used it to detect grasp rectangles from a wrist-mounted camera~\cite{li2020eventgrasp}, to regress grasp pose from paired RGB and events on moving objects~\cite{cao2022neurograsp}, and to close the loop with segmentation and visual servoing, where the measured gain is in low light~\cite{huang2022realtime}. When a physical sensor is unavailable, events are commonly synthesized from saved video~\cite{hu2021v2e}. E-VLA and Event-VLA place the sensor inside a VLA. E-VLA fuses accumulated events by an overlay or an adapter and evaluates dark and blurred pick-and-place with a real event camera~\cite{zhai2026evla}. Event-VLA routes event tokens through action queries, leaves the pretrained RGB-language backbone unchanged, and evaluates changes in illumination~\cite{liu2026eventvla}. The quantity under test is grasp geometry or visibility. DynaBench uses the event window as the measurement of belt speed, on the same language-conditioned episodes an RGB policy sees.
+
+\section{DynaBench}
+DynaBench is an event-camera simulation platform for evaluating vision-language-action grasping, built on RoboTwin. It keeps the SAPIEN scene, a right-arm UR3e with a WSG gripper, the household objects, and the language-conditioned grasp-and-place. The platform adds two event cameras, at the head and the right wrist, simulated inside the physics loop and logged with the RGB frames, so an RGB policy and an event policy are trained and scored on the same episodes.
+
+\subsection{Setup}
+At time ($t$) the benchmark exposes an instruction ($g$) and an observation:
+\begin{equation}
+   o_t=(I^{head}_t,I^{wrist}_t,E^{head}_t,E^{wrist}_t,x_t) 
+\end{equation}
+$I^{head}_t$ and $I^{wrist}_t$ are RGB frames from the head camera and right wrist. $E^{head}_t$ and $E^{wrist}_t$ are the corresponding event streams. $x_t$ is the right-arm proprioception, six joint positions and the gripper. The action is an absolute command in the same seven-dimensional space. A policy may emit one step or a chunk of horizon ($H$):
+\begin{equation}
+   a_{t:t+H-1}=\pi(o_t,g) 
+\end{equation}
+An episode succeeds when the named object is in the named tray. 
+
+\subsection{Motion Sufficiency}
+The chunk succeeds only if it is aimed at where the target will be. That future is fixed by which body is selected and how the selected body moves. The motion statistic is the smallest pair that determines the future positions $p_{t:t+H}$,
+\begin{equation}
+   \sigma=(\iota,\kappa), \quad p^{\iota}_{t+h}=\Phi_{\kappa}(p^{\iota}_{t},h),\quad h=1,...,H
+\end{equation}
+
+$\iota$ is the selected body and $\kappa$ is its parameter on a known path family($\Phi$). The statistic of a task is the minimal sufficient pair:
+\begin{equation}
+   MS(task)=min\{\sigma: \exists\pi^{*}(a_{t:t+H-1}|o_t,g,\sigma) \text{ is optimal}\}
+\end{equation}
+
+Three path families occur. Each one is numbered in the following text so the table can point back to it.
+
+(1) \textbf{Fixed straight belt}. The direction $d$ and the speed $v_0$ are the same in every episode. so the $\kappa$ is empty and the current position fixes the future:
+\begin{equation}
+    \Phi_{v_0}(p,h)=p+v_0h\Delta td
+\end{equation}
+
+(2) \textbf{Straight belt, speed drawn once per episode}. The direction stays $d$, and the episode speed $v$ is constant after it is drawn. Then $\kappa=v$:
+\begin{equation}
+    \Phi_{v}(p,h)=p+vh\Delta td
+\end{equation}
+Under (1) the current position is enough. Under (3) and (4) a single RGB frame does not identify the speed. Let ($\mathcal{B}_t$) be the bodies on the belts. Selection reads the instruction and the current image,
+\begin{equation}
+    \iota=S(g,o^{rgb})\in\mathcal{B}_t
+\end{equation}
+The binding is trivial when ($|\mathcal{B}_t|=1$). Otherwise ($S$) returns the named appearance and, when two belts are present, the named side ($\beta(\iota)\in{L,R}$). Every candidate is visible, so ($\iota$) adds no entry to ($\kappa$).
+
+\subsection{Event simulation}
+The event streams are not differences of the saved RGB frames. Inside the physics loop, at ($\Delta t_{\mathrm{phys}}=1/250,\mathrm{s}$), each event camera renders its own color image and converts it to linear luminance,
+\begin{equation}
+   L=0.2126R+0.7152G+0.0722B 
+\end{equation}
+A pixel stores the log luminance, with ($\varepsilon=10^{-3}$),
+\begin{equation}
+   \ell=\text{log}(max(L,0)+\varepsilon) 
+\end{equation}
+and a reference value ($\ell^\star$). At a sample time ($t$),
+\begin{equation}
+   \delta=\ell(t)-\ell^\star
+\end{equation}
+The head camera and the right wrist use the same thresholds, ($C_+=C_-=0.2$). A pixel emits events only when the log change crosses a threshold, and at most ($N_{\max}=10$) events per sample:
+\begin{equation}
+\begin{aligned}
+n_{+} &= \min \left( N_{\max},\, \left\lfloor \delta / C_{+} \right\rfloor \right)
+  && \text{if } \delta \ge C_{+}, \\
+n_{-} &= \min \left( N_{\max},\, \left\lfloor -\delta / C_{-} \right\rfloor \right)
+  && \text{if } \delta \le -C_{-}.
+\end{aligned}
+\tag{6}
+\end{equation}
+
+and \(n_+=n_-=0\) otherwise. The reference then advances by the thresholds that were crossed, so the residual change is kept,
+
+\begin{equation}
+    \ell^\star\leftarrow \ell^\star+n_+C_+-n_-C_-.
+    \tag{7}
+\end{equation}
+
+The refractory period is zero, and both cameras are sampled on every physics step. For a pixel that fires \(n=n_++n_-\) times, the events are \((x,y,t_k,p)\), with polarity \(p=+1\) when \(n_+>0\) and \(p=-1\) when \(n_->0\). Their timestamps divide the physics step evenly,
+
+$$
+t_k=t-\Delta t_{\mathrm{phys}}+\frac{k}{n}\,\Delta t_{\mathrm{phys}},\qquad k=1,\ldots,n.
+$$
+
+% A positive event is an increase of log luminance and a negative event is a decrease. A faster object crosses \(C_+\) or \(C_-\) more often, so the number of events in a fixed window grows with speed. That is the sensing fact behind \(\kappa\) in (3) and (4): the saved RGB frame can share one appearance across many speeds, while the event count in the same interval does not.
+
+A positive event is an increase of log luminance and a negative event is a decrease. A faster object crosses \(C_+\) or \(C_-\) more often, so the number of events in a fixed window grows with speed. The saved RGB frame can share one appearance across many speeds. Whether the simulated events actually follow the belt speed is checked on the tasks below.
+
+% \begin{figure}[!t]
+% \centering
+% \includegraphics[width=3.5in]{images/event_counts_cropped.pdf}
+% \caption{Simulation results for the network.}
+% \label{event_count_vs_speed_0p20m}
+% \end{figure}
+
+\subsection{Tasks}
+The five tasks are built from one grasp-and-place goal by changing the belt layout, the speed, and how the instruction names the target. Table 1 lists the resulting statistic.
+
+\begin{table}[htbp]
+\vspace{0.0em}
+\caption{The five conveyor tasks.}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}p{0.16\linewidth}p{0.44\linewidth}p{0.14\linewidth}p{0.22\linewidth}@{}}
+     \hline
+     Tasks & Description & Formula & $\sigma$ \\
+     \hline\hline
+     block &
+     {\raggedright one object, straight belt,\newline speed fixed at $v_0$\par}
+     & (2) & $p_t$ \\
+     \hline
+     rand\_speed &
+     {\raggedright one object, straight belt,\newline a new speed $v$ each episode\par}
+     & (3) & $(p_t,v)$ \\
+     \hline
+     multi &
+     {\raggedright $2$--$4$ objects on one straight belt,\newline $v\in[0.11,0.54]\,\mathrm{m/s}$\par}
+     & (3) & $(p^{(\iota)}_t,v)$ \\
+     \hline
+     dual &
+     {\raggedright $2$--$4$ objects on a left or a right belt,\newline $v\in[0.10,0.59]\,\mathrm{m/s}$\par}
+     & (3) & $(p^{(\iota)}_t,v)$ \\
+     \hline
+\end{tabular}
+\end{center}
+\vspace{-1.0em}
+\end{table}
+
+Figure~\ref{fig:speed_events} uses the three tasks in which the belt speed is drawn once per episode. Each point is one episode, in head-camera events per saved frame. The count rises with speed: \(r=0.54\) on \texttt{rand\_speed} and \(r=0.52\) on \texttt{multi}. On \texttt{rand\_speed} the bin median moves from about 4.1k events per frame at \(0.10\)--\(0.15\,\mathrm{m/s}\) to about 5.3k at \(0.25\)--\(0.30\,\mathrm{m/s}\). \texttt{multi} sits above \texttt{rand\_speed} because the extra objects add events. On \texttt{dual} the same count runs from about 4.1k to 15.8k events per frame and the correlation falls to \(r=0.13\): the head camera sees moving edges on both belts, so the rate is no longer a clean speed cue.
+
+The correlation is not enough to read the speed from the count. The cloud is wide: the slowest \texttt{rand\_speed} bin already runs from about 3.2k to 6.3k events per frame, and \texttt{block}, whose speed never changes, still runs from about 2.7k to 7.8k. Object size and texture move the count by as much as the sweep from \(0.10\) to \(0.30\,\mathrm{m/s}\). Two episodes can therefore share an event rate and still require different leads. RGB separates those cases: it shows which object the instruction names and how large or textured that object is. The event window supplies the speed that one RGB frame does not contain. DynaDVS-0 fuses the two, rather than taking the event count as the speed.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/dynabench_speed_events.pdf}
+\caption{Head-camera events per saved frame against belt speed. Each point is one episode. The rate increases with speed, but the spread at a fixed speed is comparable to the increase across \(0.10\)--\(0.30\,\mathrm{m/s}\).}
+\label{fig:speed_events}
+\end{figure*}
+
+Fig.~\ref{fig:composition} reads the same four recordings across tasks. The left bars are the object count in the 100 episodes. \texttt{block} and \texttt{rand\_speed} contain one object throughout, so the instruction names a single body and the two tasks differ only by the speed draw. \texttt{multi} places 2, 3, and 4 objects on one belt in 29, 33, and 38 episodes. \texttt{dual} places two objects in 60 episodes and four in 40, and the named object lies on one of the two belts.
+
+The right bars are the median head-camera events per saved frame, and the text beside each bar is the median episode length. At the fixed \(0.10\,\mathrm{m/s}\), \texttt{block} lasts 202 frames and records 3.7k events per frame. Drawing a higher speed shortens \texttt{rand\_speed} to 134 frames and raises the median to 5.0k: the object reaches the grasp sooner, and a faster edge crosses \(C_+\) and \(C_-\) in more pixels. \texttt{multi} keeps a similar length, 137 frames, at 6.3k, so the extra objects add events on top of the speed effect in Fig.~\ref{fig:speed_events}. \texttt{dual} is the highest rate, 7.2k events per frame, in 141 frames, because both belts are in the head view. Length moves the other way. Speed and episode length correlate at \(-0.66\), \(-0.72\), and \(-0.69\) on \texttt{rand\_speed}, \texttt{multi}, and \texttt{dual}, so a sum over the episode mixes a higher rate with a shorter recording. The per-frame median is the count that follows the belt. The step from 3.7k on \texttt{block} to 7.2k on \texttt{dual} is the added clutter and the second belt, and a single rate can still come from a fast single object or from several slower ones. The RGB frames are what name the object and separate those cases.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/dynabench_composition.pdf}
+\caption{Composition of the four tasks, 100 episodes each. Left: objects per episode. Right: median head-camera events per saved frame, printed in the bar, and median episode length.}
+\label{fig:composition}
+\end{figure*}
+
+
+\section{DynaDVS-0 Policy}
+DynaDVS-0 is a policy for the statistic \(\sigma=(\iota,\kappa)\). The RGB pathway is VLA-Adapter Pro: a Prismatic VLM reads the instruction, the head image, and the wrist image, and a 24-block bridge turns the per-layer hidden states into an absolute joint chunk of length \(H=12\) and dimension \(7\). Events do not enter the VLM. They enter the bridge as two readouts of the head-camera stream. The wrist event stream is recorded in DynaBench and is unused by this policy.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.7\textwidth]{images/framework_cropped.pdf}
+\caption{DynaDVS-0. The VLM reads the instruction and the two RGB frames. The head-camera events becomes the event window, then the token ($Z$). The center ($\hat{q}$) is predicted from the action state and proprioception.}
+\label{framework}
+\end{figure*}
+
+\subsection{Event volume}
+At a control step the head-camera events on (($t-\tau,t]$), with ($\tau=0.4\mathrm{s}$), are binned into a polarity–time volume
+\begin{equation}
+    V\in \mathbb{R}^{2\times8\times32\times32}.
+\end{equation}
+The first axis is polarity, ($p=+1$) and ($p=-1$) from (13). The second axis is eight equal time bins. The last two axes are a ($32\times 32$) image grid. Each bin stores ($\log(1+c)$) for the event count ($c$) in that cell. Two convolutions, with spatial stride 2 and then temporal stride 2, reduce ($V$) to a ($4\times 16\times 16$) feature grid. One token is kept per cell,
+\begin{equation}
+    Z=Enc(V)\in \mathbb{R}^{1024\times d},
+\end{equation}
+and a cell is valid when any event fell in its receptive field. An empty volume keeps a single zero token so the bridge still runs.
+
+\subsection{Selection and motion}
+The two factors of ($\sigma$) are read by different heads.
+
+The current center is the image location of ($\iota$). It is predicted from the VLM action state and proprioception, not from ($V$). Let ($\bar h$) be the mean of the last action-layer hidden state and ($x_t\in\mathbb{R}^7$) the right-arm state. A small residual network maps their concatenation through a sigmoid,
+\begin{equation}
+    \hat{q}_t=\text{Center}(\bar h,x_t)\in [0,1]^2,
+\end{equation}
+The supervision is the annotated target center ($q_t$), which is ($p^{(\iota)}_t$) in the image. On block and rand\_speed this center is the only body. On multi, dual, and ring it is the body named by ($g$).
+
+The motion parameter ($\kappa$) is read only from the event tokens. Before ($\hat q_t$) is added, the valid tokens are pooled and a linear head regresses four image-plane displacements,
+\begin{equation}
+    \hat\Delta_h=\psi(Z) \qquad h\in \{4,8,12,16\}. 
+\end{equation}
+
+These are the coordinate form of ($\kappa$) in (5) and (6): a line of even spacing on (3), and an arc of radius ($R$) on (4). Because the pool happens before the center is added, ($\psi$) cannot satisfy (16) by copying ($\hat q_t$).
+
+The center is then broadcast onto the tokens the bridge reads,
+\begin{equation}
+    \hat{Z}=Z+W_q stop(\hat{q}_t). 
+\end{equation}
+where ($\mathrm{stop}$) blocks gradients, so the displacement loss does not train the center head through (Z). Each displacement is mapped by a two-layer projector into a bridge token, giving ($F=\mathrm{Proj}(\hat\Delta)\in\mathbb{R}^{4\times d}$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=3.5in]{images/block_cropped.pdf}
+\caption{One of the 24 bridge blocks. The query is the 12-step action chunk. The four scores are the chunk itself, ($\tanh(g)q^{\top}k(h_t)$) with ($g$) initialized at 0, ($\tanh(\gamma_e)q^{\top}k(\tilde Z)$) after empty cells are removed, and ($q^{\top}k(h_a,x,F)$) with no gate. One softmax reads the values. A residual MLP updates the chunk. The next block takes the next VLM layer; ($\tilde Z$) and ($F$) stay fixed. A linear map after the 24th block yields ($12\times 7$) absolute joints.}
+\label{framework}
+\end{figure}
+
+\subsection{Bridge}
+Each of the 24 blocks attends from the action queries to four groups of keys. The groups are the block's own action state, the adapter state, the task state at that layer, and the shared event tokens ($\tilde Z$). The adapter state is the concatenation of the VLM action hidden state, the proprioceptive token, and ($F$). The task scores keep the original tanh gate. The event scores have their own gate, initialized at ($\tanh(2)\approx 0.96$),
+\begin{equation}
+    \alpha_e=\text{tanh}(\gamma_e)q^{\top}k(\tilde Z). 
+\end{equation}
+Invalid event cells are masked out of the softmax. The future tokens ($F$) sit with proprioception, outside ($\gamma_e$), so a closed event gate still leaves ($\hat\Delta_h$) visible to the action chunk. The block then applies the residual feed-forward layer and the next block repeats the same ($\tilde Z$) and ($F$) with the next VLM layer. Figure 5 draws one block.
+
+
+
+\subsection{Loss}
+The chunk, the center, and the displacements are trained together. With ($\lambda=1$),
+\begin{equation}
+\begin{split}
+\mathcal{L}
+&= \|\hat{a}_{t:t+H-1}-a_{t:t+H-1}\|_1
+ + \|\hat{q}_t-q_t\|_1 \\
+&\quad
+ + \lambda\sum_{h\in\{4,8,12,16\}}
+   \|\hat{\Delta}_h-\Delta_h\|_1.
+\end{split}
+\end{equation}
+A center or a displacement whose annotation is missing, because the target leaves the image, is dropped from the sum. The action term is the VLA-Adapter regression on the ($H=12$) absolute joint targets.
+
+
+\section{Experimental Results}
+\subsection{Experimental setup}
+In this study, we fine-tune DynaDVS-0 separately on each DynaBench split. All training runs use four H100 GPUs. The vision-language backbone is a 0.5B Prismatic model (Qwen2.5 with DINOv2 and SigLIP at 224 px). It reads the instruction together with the head and right-wrist RGB frames. LoRA is applied to every linear layer of this backbone. The 24-block action bridge, the proprioceptive projector, and the event heads are trained in the same run. Each split provides 100 demonstrations. Below is a table outlining the experimental hyperparameters.
+
+\begin{table}[H]
+\centering
+\caption{Training and evaluation hyperparameters of DynaDVS-0.}
+\label{tab:hparams}
+\small
+\begin{tabular}{@{}lp{0.62\columnwidth}@{}}
+\toprule
+Item & Value \\
+\midrule
+GPUs & 4$\times$ H100 \\
+Batch size & 16 per GPU, 64 in total \\
+Optimizer & AdamW, learning rate $1\times10^{-4}$, weight decay $0.01$ \\
+Warmup & 2{,}000 steps, from $1\times10^{-5}$ to $1\times10^{-4}$ \\
+Gradient clipping & global norm $1.0$ \\
+Precision & bfloat16 \\
+LoRA & rank 64, $\alpha=128$, dropout 0 \\
+Images & head and right wrist \\
+Action & absolute joints, chunk $12\times7$, L1 loss \\
+Evaluation & 100 closed-loop episodes per task \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each policy is then rolled out in the same RoboTwin simulator. An episode succeeds when the named object is in the named tray. OpenVLA, CogACT, $\pi_{0.5}$, and VLA-Adapter are trained on the same 100 demonstrations and scored by the same rule. They see the instruction and RGB. VLA-Adapter is the RGB pathway of DynaDVS-0. None of the four reads the event streams.
+
+\subsection{Comparison on the four tasks}
+Fig.~\ref{fig:success} is the closed-loop result. Each pair is one policy: the upper bar is normal light, and the lower bar is the same checkpoint under the lamps of Section~\ref{sec:dark}. This subsection reads the upper bars.
+
+On \texttt{block} the belt speed is fixed, so the current RGB view determines the grasp. OpenVLA and CogACT reach $0.05$ and $0.03$. $\pi_{0.5}$ and VLA-Adapter reach $0.41$ and $0.40$. DynaDVS-0 reaches $0.57$, which is $0.16$ above the best RGB policy. That margin is not evidence for the event camera. The speed does not change, and one RGB frame is sufficient.
+
+On \texttt{rand\_speed}, \texttt{multi}, and \texttt{dual} the speed is drawn once per episode. One RGB frame can match two speeds, as Fig.~\ref{fig:speed_events} shows for the event count, and the event window is the observation that carries the speed. Every RGB policy falls. $\pi_{0.5}$ goes from $0.41$ on \texttt{block} to $0.20$, $0.20$, and $0.13$. VLA-Adapter goes from $0.40$ to $0.27$, $0.18$, and $0.12$. OpenVLA and CogACT are at or near zero. DynaDVS-0 remains the highest bar, at $0.52$, $0.35$, and $0.25$. The margin over the best RGB policy is $0.25$, $0.15$, and $0.12$. The largest margin is on \texttt{rand\_speed}, the task that changes only the speed. That margin is the gain from fusing the event window with RGB. OpenVLA, CogACT, and $\pi_{0.5}$ show that the gap is not specific to VLA-Adapter.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/success_light.pdf}
+\caption{Closed-loop success on the four DynaBench tasks. Each bar is the fraction of $100$ episodes. For each policy the upper bar is normal light and the lower bar is the same checkpoint with the lamps lowered.}
+\label{fig:success}
+\end{figure*}
+
+\subsection{Displacement length}
+The margin on \texttt{rand\_speed} is carried by the event window. Fig.~\ref{fig:disp_length} scores the displacement head that reads that window. The scores use the training demonstrations: every fourth frame, and only frames whose target stays inside the image through the horizon. The head is the event encoder alone. It pools the head-camera volume and does not see the VLM state. The \texttt{dual} curve is the \texttt{dual\_3} head at 100k steps, the checkpoint that exists for that task. The other three curves are the \texttt{\_2} heads.
+
+The vertical axis is the Euclidean length of the image-plane displacement on $[0,1]^2$. The annotated length grows with the horizon on every task. On \texttt{block} it rises from $0.034$ at $4$ frames to $0.121$ at $16$ frames. On \texttt{rand\_speed} it rises from $0.045$ to $0.160$, and \texttt{multi} follows it, from $0.045$ to $0.159$. A longer horizon is a longer travel at one speed, and the faster draws on \texttt{rand\_speed} and \texttt{multi} stretch that travel. The prediction follows the annotation and stays slightly short. At $16$ frames the predicted lengths are $0.107$, $0.154$, $0.143$, and $0.120$, against annotated lengths $0.121$, $0.160$, $0.159$, and $0.142$ on \texttt{block}, \texttt{rand\_speed}, \texttt{multi}, and \texttt{dual}.
+
+The training loss is the L1 of the same vector, $|\Delta x|+|\Delta y|$. Averaged over the four horizons it is $0.032$, $0.044$, $0.041$, and $0.042$. The direction lies about $12^\circ$--$25^\circ$ from the annotation. At $16$ frames a zero displacement has L1 $0.133$, $0.176$, $0.176$, and $0.158$, against $0.045$, $0.058$, $0.061$, and $0.063$ for the head. The \texttt{multi} and \texttt{dual} errors stay near the \texttt{rand\_speed} error because objects on one belt share a speed, so a pooled readout can match the target length. Naming the object is the job of the center head.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/displacement_length.pdf}
+\caption{Image-plane displacement length against horizon on the training demonstrations. The solid curve is the annotation and the dashed curve is the event-head prediction. Horizons are $4$, $8$, $12$, and $16$ frames.}
+\label{fig:disp_length}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=3.0in]{images/lighting_comparison.pdf}
+\caption{Scenes of four tasks under normal and dark illumination. From top to bottom: Block, Rand\_speed, Multi, and Dual. Each row shows the same trajectory at the same instant, with normal light on the left and dark light on the right. Light positions and directions are unchanged in the dark setting, and its brightness is 30\% of the normal light.}
+\label{framework}
+\end{figure}
+
+
+\subsection{Dark light}
+\label{sec:dark}
+The checkpoints in Fig.~\ref{fig:success} are not fine-tuned again. At test time the belt, the objects, the speed draw, and the cameras stay as in training. Only the lamps change. The standard setting, used to collect the demonstrations, is ambient light $0.5$, one directional light of intensity $0.5$, and two point lights of intensity $1$. The low-light setting uses the same lamp positions with intensities $0.15$, $0.15$, and $0.05$. Both event cameras stay on, with the same thresholds $C_+=C_-=0.2$.
+
+The lower bar of each pair in Fig.~\ref{fig:success} is that rollout. The number to read is the drop from the upper bar. DynaDVS-0 falls from $0.57$ to $0.46$ on \texttt{block}, from $0.52$ to $0.43$ on \texttt{rand\_speed}, from $0.35$ to $0.28$ on \texttt{multi}, and from $0.25$ to $0.21$ on \texttt{dual}. The RGB policies fall as well where they had success. The largest of those drops is VLA-Adapter on \texttt{block}, from $0.40$ to $0.24$. $\pi_{0.5}$ falls from $0.41$ to $0.31$ on \texttt{block} and by at most $0.05$ on the other three tasks. OpenVLA and CogACT stay near zero. After the drop, DynaDVS-0 is still the highest bar on every task: $0.46$ against $0.31$, $0.43$ against $0.19$, $0.28$ against $0.15$, and $0.21$ against $0.11$.
+
+A static dimming changes the RGB frame. Once the log-luminance reference has moved to the new level, later events still come from motion across the thresholds. The drop on \texttt{block}, where the speed is fixed and the RGB view is sufficient, is a change in that view: VLA-Adapter loses $0.16$ and DynaDVS-0 loses $0.11$. On the three tasks where the speed is drawn, the DynaDVS-0 margin over the best RGB policy stays close to the normal-light margin, at $0.24$, $0.13$, and $0.10$ against $0.25$, $0.15$, and $0.12$. The lower light does not remove the gap that the event window accounts for.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=5.5in]{images/displacement_points_cropped.pdf}
+\caption{Scenes of four tasks under normal and dark illumination. From top to bottom: Block, Rand\_speed, Multi, and Dual. Each row shows the same trajectory at the same instant, with normal light on the left and dark light on the right. Light positions and directions are unchanged in the dark setting, and its brightness is 30\% of the normal light.}
+\label{framework}
+\end{figure*}
+
+\section{Conclusion}
+DynaBench is an event-camera simulation platform for language-conditioned grasping, built on RoboTwin. Two event cameras run inside the physics loop and are logged with the RGB frames, so an RGB policy and an event policy are trained and scored on the same episodes. The four conveyor tasks separate the factors in $\sigma=(\iota,\kappa)$: a fixed speed, a speed drawn once per episode, several objects on one belt, and objects on two belts. DynaDVS-0 is the event policy placed on this platform. A 0.5B vision-language model reads the instruction and the RGB frames, and the head-camera event window is read as an image-plane displacement at horizons of 4, 8, 12, and 16 frames.
+
+On \texttt{block} the speed is fixed and one RGB frame determines the grasp, so the lead of DynaDVS-0 there belongs to the policy. Where the speed is drawn, the same policy leads the best RGB policy by $0.25$, $0.15$, and $0.12$, and the largest margin is \texttt{rand\_speed}, the task that changes only the speed. The displacement head recovers a length that grows with the horizon and lies about $12^\circ$--$25^\circ$ from the annotated direction. Lowering the lamps drops every policy that had success, and the margin on the three speed tasks remains. The recorded wrist stream and the center error on \texttt{multi} and \texttt{dual}, which is what names the object, are the next measurements on these episodes.
+
+
+\section*{Acknowledgments}
+This should be a simple paragraph before the References to thank those individuals and institutions who have supported your work on this article.
+
+
+
+{\appendix[Proof of the Zonklar Equations]
+Use $\backslash${\tt{appendix}} if you have a single appendix:
+Do not use $\backslash${\tt{section}} anymore after $\backslash${\tt{appendix}}, only $\backslash${\tt{section*}}.
+If you have multiple appendixes use $\backslash${\tt{appendices}} then use $\backslash${\tt{section}} to start each appendix.
+You must declare a $\backslash${\tt{section}} before using any $\backslash${\tt{subsection}} or using $\backslash${\tt{label}} ($\backslash${\tt{appendices}} by itself
+ starts a section numbered zero.)}
+
+
+
+%{\appendices
+%\section*{Proof of the First Zonklar Equation}
+%Appendix one text goes here.
+% You can choose not to have a title for an appendix if you want by leaving the argument blank
+%\section*{Proof of the Second Zonklar Equation}
+%Appendix two text goes here.}
+
+
+
+\section{References Section}
+You can use a bibliography generated by BibTeX as a .bbl file.
+ BibTeX documentation can be easily obtained at:
+ https://mirror.ctan.org/biblio/bibtex/contrib/doc/
+ The IEEEtran BibTeX style support page is:
+ https://www.michaelshell.org/tex/ieeetran/bibtex/
+ 
+ % argument is your BibTeX string definitions and bibliography database(s)
+%\bibliography{IEEEabrv,../bib/paper}
+%
+\section{Simple References}
+You can manually copy in the resultant .bbl file and set second argument of $\backslash${\tt{begin}} to the number of references
+ (used to reserve space for the reference number labels box).
+
+
+\begin{thebibliography}{99}
+
+\bibitem{brohan2023rt2}
+A.~Brohan \emph{et al.}, ``RT-2: Vision-language-action models transfer web knowledge to robotic control,'' in \emph{Proc. Conf. Robot Learn. (CoRL)}, 2023, arXiv:2307.15818.
+
+\bibitem{kim2024openvla}
+M.~J. Kim \emph{et al.}, ``OpenVLA: An open-source vision-language-action model,'' in \emph{Proc. Conf. Robot Learn. (CoRL)}, 2024, arXiv:2406.09246.
+
+\bibitem{li2024cogact}
+Q.~Li \emph{et al.}, ``CogACT: A foundational vision-language-action model for synergizing cognition and action in robotic manipulation,'' arXiv:2411.19650, 2024.
+
+\bibitem{black2025pi05}
+K.~Black \emph{et al.}, ``$\pi_{0.5}$: A vision-language-action model with open-world generalization,'' arXiv:2504.16054, 2025.
+
+\bibitem{wang2025vlaadapter}
+Y.~Wang \emph{et al.}, ``VLA-Adapter: An effective paradigm for tiny-scale vision-language-action model,'' arXiv:2509.09372, 2025.
+
+\bibitem{liu2023libero}
+B.~Liu \emph{et al.}, ``LIBERO: Benchmarking knowledge transfer for lifelong robot learning,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2023.
+
+\bibitem{mees2022calvin}
+O.~Mees, L.~Hermann, E.~Rosete-Beas, and W.~Burgard, ``CALVIN: A benchmark for language-conditioned policy learning for long-horizon robot manipulation tasks,'' \emph{IEEE Robot. Autom. Lett.}, vol.~7, no.~3, pp.~7327--7334, 2022.
+
+\bibitem{mu2025robotwin}
+Y.~Mu \emph{et al.}, ``RoboTwin: Dual-arm robot benchmark with generative digital twins,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2025, pp.~27649--27660.
+
+\bibitem{chen2025robotwin}
+T.~Chen \emph{et al.}, ``RoboTwin 2.0: A scalable data generator and benchmark with strong domain randomization for robust bimanual robotic manipulation,'' arXiv:2506.18088, 2025.
+
+\bibitem{gallego2022survey}
+G.~Gallego \emph{et al.}, ``Event-based vision: A survey,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~44, no.~1, pp.~154--180, Jan. 2022.
+
+\bibitem{cao2022neurograsp}
+H.~Cao, G.~Chen, Z.~Li, Y.~Hu, and A.~Knoll, ``NeuroGrasp: Multimodal neural network with Euler region regression for neuromorphic vision-based grasp pose estimation,'' \emph{IEEE Trans. Instrum. Meas.}, vol.~71, 2022, doi: 10.1109/TIM.2022.3179469.
+
+\bibitem{huang2022realtime}
+X.~Huang \emph{et al.}, ``Real-time grasping strategies using event camera,'' \emph{J. Intell. Manuf.}, vol.~33, pp.~3069--3083, 2022.
+
+\bibitem{zhai2026evla}
+J.~Zhai, H.~Shi, S.~Guo, K.~Yang, and K.~Wang, ``E-VLA: Event-augmented vision-language-action model for dark and blurred scenes,'' arXiv:2604.04834, 2026.
+
+\bibitem{liu2026eventvla}
+J.~Liu \emph{et al.}, ``Event-VLA: Action-conditioned event fusion for robust vision-language-action model,'' arXiv:2606.29384, 2026.
+
+\bibitem{akinola2021dynamic}
+I.~Akinola, J.~Xu, S.~Song, and P.~K. Allen, ``Dynamic grasping with reachability and motion awareness,'' in \emph{Proc. IEEE/RSJ Int. Conf. Intell. Robots Syst. (IROS)}, 2021, pp.~9422--9429.
+
+\bibitem{honda2026sweep}
+H.~Honda, K.~Sakamoto, S.~Morikuni, Y.~Iwasawa, and T.~Miyanishi, ``SWEEP-Bench: Do embodied policies act on the speed they see?,'' arXiv:2611.30637, 2026.
+
+\bibitem{liao2026dynamicmanip}
+H.~Liao \emph{et al.}, ``DynamicManip: Enabling dynamic manipulation from a single static demonstration,'' arXiv:2608.01452, 2026.
+
+\bibitem{black2024pi0}
+K.~Black \emph{et al.}, ``$\pi_{0}$: A vision-language-action flow model for general robot control,'' arXiv:2410.24164, 2024.
+
+\bibitem{zhao2023act}
+T.~Z. Zhao, V.~Kumar, S.~Levine, and C.~Finn, ``Learning fine-grained bimanual manipulation with low-cost hardware,'' in \emph{Proc. Robot.: Sci. Syst. (RSS)}, 2023.
+
+\bibitem{marturi2019dynamic}
+N.~Marturi \emph{et al.}, ``Dynamic grasp and trajectory planning for moving objects,'' \emph{Auton. Robots}, vol.~43, no.~5, pp.~1241--1256, 2019.
+
+\bibitem{li2020eventgrasp}
+B.~Li, H.~Cao, Z.~Qu, Y.~Hu, Z.~Wang, and Z.~Liang, ``Event-based robotic grasping detection with neuromorphic vision sensor and event-grasping dataset,'' \emph{Front. Neurorobot.}, vol.~14, art.~51, 2020.
+
+\bibitem{hu2021v2e}
+Y.~Hu, S.-C. Liu, and T.~Delbruck, ``v2e: From video frames to realistic DVS events,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. Workshops (CVPRW)}, 2021, pp.~1312--1321.
+
+\end{thebibliography}
+
+
+\newpage
+
+\vfill
+
+\end{document}
+
+
